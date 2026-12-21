@@ -50,7 +50,13 @@
           return;
         }
 
-        status.innerText = '成功連接 LINE！可以進行下一步測試。';
+    const idToken = liff.getIDToken();
+
+if (idToken) {
+  status.innerText = 'LINE 身份驗證憑證取得成功！';
+} else {
+  status.innerText = '尚未取得 LINE ID Token，請檢查登入設定。';
+}
 
       } catch (error) {
         status.innerText = '初始化失敗：' + error.message;
