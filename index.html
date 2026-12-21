@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>祐晨工程員工打卡測試</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .box {
+      background: white;
+      padding: 28px;
+      border-radius: 16px;
+      max-width: 420px;
+      margin: auto;
+    }
+    h2 { color: #12345a; }
+    #status { color: #333; line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>祐晨工程有限公司</h2>
+    <p>員工 GPS 打卡系統</p>
+    <p id="status">第 1 步：正在載入 LINE LIFF...</p>
+  </div>
+
+  <script>
+    const LIFF_ID = '2013329204-5wmeFb3u';
+
+    async function initialize() {
+      const status = document.getElementById('status');
+
+      try {
+        status.innerText = '第 2 步：正在初始化 LIFF...';
+
+        await liff.init({ liffId: LIFF_ID });
+
+        status.innerText = '第 3 步：LIFF 初始化成功！';
+
+        if (!liff.isLoggedIn()) {
+          status.innerText = 'LIFF 已初始化，正在前往 LINE 登入...';
+          liff.login();
+          return;
+        }
+
+        status.innerText = '成功連接 LINE！可以進行下一步測試。';
+
+      } catch (error) {
+        status.innerText = '初始化失敗：' + error.message;
+        console.error(error);
+      }
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
