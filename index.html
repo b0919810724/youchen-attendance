@@ -2,287 +2,363 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>祐晨工程員工打卡系統</title>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>祐晨工程員工打卡系統</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 24px 16px;
-      background: #eef2f7;
-      font-family: Arial, "Noto Sans TC", sans-serif;
-      color: #1e293b;
-    }
-
-    .container {
-      max-width: 460px;
-      margin: 35px auto;
-      background: white;
-      border-radius: 18px;
-      padding: 28px 22px;
-      box-shadow: 0 8px 28px rgba(0,0,0,.08);
-    }
-
-    .header {
-      text-align: center;
-      background: #102b50;
-      color: white;
-      padding: 24px 12px;
-      border-radius: 12px;
-      margin-bottom: 24px;
-    }
-
-    h1 { font-size: 22px; margin: 0 0 8px; }
-    .subtitle { font-size: 14px; opacity: .85; }
-
-    .step {
-      background: #f1f5f9;
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-      line-height: 1.7;
-    }
-
-    .status {
-      padding: 14px;
-      border-radius: 10px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      line-height: 1.6;
-      margin-bottom: 16px;
-      white-space: pre-wrap;
-    }
-
-    label {
-      display: block;
-      font-weight: bold;
-      margin: 18px 0 8px;
-    }
-
-    input {
-      width: 100%;
-      padding: 14px;
-      font-size: 18px;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-    }
-
-    button {
-      width: 100%;
-      border: 0;
-      border-radius: 9px;
-      padding: 15px;
-      margin-top: 16px;
-      background: #163b68;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .hidden { display: none; }
-
-    .note {
-      font-size: 13px;
-      color: #64748b;
-      line-height: 1.7;
-      margin-top: 18px;
-    }
-
-    .success { color: #166534; background: #f0fdf4; }
-    .error { color: #b91c1c; background: #fef2f2; }
-  </style>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px 14px;
+  background:#edf2f7;color:#1e293b;
+  font-family:Arial,"Noto Sans TC",sans-serif
+}
+.container{
+  max-width:460px;margin:20px auto;
+  padding:22px;background:white;
+  border-radius:18px;
+  box-shadow:0 5px 22px #00000010
+}
+.header{
+  background:#102b50;color:white;
+  text-align:center;padding:24px 12px;
+  border-radius:12px;margin-bottom:20px
+}
+h1{font-size:22px;margin:0 0 8px}
+.subtitle{font-size:14px;opacity:.85}
+.status{
+  padding:14px;border-radius:10px;
+  background:#eff6ff;color:#1d4ed8;
+  line-height:1.7;white-space:pre-wrap;
+  margin-bottom:16px
+}
+.card{
+  background:#f8fafc;padding:16px;
+  border-radius:12px;margin:14px 0;
+  line-height:1.8
+}
+label{display:block;font-weight:bold;margin:15px 0 8px}
+select{
+  width:100%;padding:14px;
+  border:1px solid #cbd5e1;border-radius:9px;
+  font-size:16px;background:white
+}
+button{
+  width:100%;padding:16px;
+  margin-top:12px;border:0;border-radius:10px;
+  background:#163b68;color:white;
+  font-size:17px;font-weight:bold;cursor:pointer
+}
+button.secondary{background:#475569}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none}
+.success{background:#f0fdf4;color:#166534}
+.error{background:#fef2f2;color:#b91c1c}
+.note{font-size:13px;color:#64748b;line-height:1.7;margin-top:16px}
+</style>
 </head>
 
 <body>
-  <main class="container">
-    <div class="header">
-      <h1>祐晨工程有限公司</h1>
-      <div class="subtitle">員工 GPS 打卡系統</div>
+<div class="container">
+
+  <div class="header">
+    <h1>祐晨工程有限公司</h1>
+    <div class="subtitle">員工 GPS 打卡系統</div>
+  </div>
+
+  <div id="status" class="status">正在連接 LINE...</div>
+
+  <section id="bindingSection" class="hidden">
+    <div class="card">
+      尚未完成員工身份綁定，請聯絡公司管理員。
+    </div>
+    <label>員工編號</label>
+    <input id="employeeNumber" placeholder="例如 E0001">
+    <button onclick="submitBinding()">送出綁定申請</button>
+  </section>
+
+  <section id="attendanceSection" class="hidden">
+    <div class="card">
+      <strong>員工資料</strong>
+      <div id="employeeInfo"></div>
     </div>
 
-    <div id="status" class="status">
-      第 1 步：正在連接 LINE LIFF...
-    </div>
+    <label for="siteSelect">今日工作工地</label>
+    <select id="siteSelect">
+      <option value="">正在載入工地...</option>
+    </select>
 
-    <section id="bindingSection" class="hidden">
-      <div class="step">
-        <strong>員工身份尚未綁定</strong><br>
-        請輸入公司提供的員工編號，提交綁定申請。
-      </div>
-
-      <label for="employeeNumber">員工編號</label>
-      <input
-        id="employeeNumber"
-        type="text"
-        placeholder="例如：E0001"
-        autocomplete="off"
-      >
-
-      <button id="submitButton" onclick="submitBinding()">
-        送出綁定申請
-      </button>
-
+    <div class="card">
+      <strong>GPS 定位</strong>
+      <div id="gpsInfo">尚未定位</div>
       <div class="note">
-        提交後需由公司管理員核對身份。<br>
-        核准前不能使用正式打卡功能。
+        不限制與工地的距離。打卡時會盡可能記錄 GPS 座標。
       </div>
-    </section>
+    </div>
 
-    <section id="boundSection" class="hidden">
-      <div class="step success">
-        <strong>員工身份驗證成功！</strong>
-        <p id="employeeInfo"></p>
-      </div>
-    </section>
+    <button id="clockInButton" onclick="clockIn()">上班打卡</button>
+    <button id="clockOutButton" class="secondary" onclick="clockOut()">下班打卡</button>
 
-    <section id="pendingSection" class="hidden">
-      <div class="step">
-        <strong>綁定申請已送出</strong><br>
-        請等待公司管理員核對身份及完成綁定。
-      </div>
-    </section>
-  </main>
+    <button class="secondary" onclick="loadSites()">重新載入工地</button>
+  </section>
 
-  <script>
-    const LIFF_ID = '2013329204-5wmeFb3u';
+  <div class="note">
+    祐晨工程有限公司｜員工出勤紀錄
+  </div>
+</div>
 
-    const API_URL =
-      'https://script.google.com/macros/s/AKfycbxNBoA8i8mDVOGssBeOYZC7uPFqnrUdakGWsLX06zN00vgIJ7RaSQqzpARKvIf39WjT/exec';
+<script>
+const LIFF_ID = '2013329204-5wmeFb3u';
 
-    let idToken = '';
+const API_URL =
+'https://script.google.com/macros/s/AKfycbxNBoA8i8mDVOGssBeOYZC7uPFqnrUdakGWsLX06zN00vgIJ7RaSQqzpARKvIf39WjT/exec';
 
-    function showStatus(message, type = '') {
-      const box = document.getElementById('status');
-      box.textContent = message;
-      box.className = 'status ' + type;
+let idToken = '';
+let employee = null;
+let busy = false;
+
+function showStatus(message,type=''){
+  const box=document.getElementById('status');
+  box.textContent=message;
+  box.className='status '+type;
+}
+
+function hideSections(){
+  document.getElementById('bindingSection').classList.add('hidden');
+  document.getElementById('attendanceSection').classList.add('hidden');
+}
+
+async function callAPI(data){
+  const response=await fetch(API_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(data)
+  });
+
+  if(!response.ok){
+    throw new Error('後端連線失敗：HTTP '+response.status);
+  }
+
+  return await response.json();
+}
+
+async function initialize(){
+  try{
+    showStatus('第 1 步：正在連接 LINE...');
+    await liff.init({liffId:LIFF_ID});
+
+    if(!liff.isLoggedIn()){
+      showStatus('請先登入 LINE，再重新開啟打卡頁面。');
+      return;
     }
 
-    function hideSections() {
-      document.getElementById('bindingSection').classList.add('hidden');
-      document.getElementById('boundSection').classList.add('hidden');
-      document.getElementById('pendingSection').classList.add('hidden');
+    idToken=liff.getIDToken();
+
+    if(!idToken){
+      throw new Error('無法取得 LINE 身份驗證憑證');
     }
 
-    async function callAPI(data) {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
-        body: JSON.stringify(data)
+    showStatus('第 2 步：正在驗證員工身份...');
+
+    const result=await callAPI({
+      action:'employeeStatus',
+      idToken:idToken
+    });
+
+    if(!result.success){
+      throw new Error(result.message);
+    }
+
+    hideSections();
+
+    if(!result.bound){
+      if(result.pending){
+        showStatus('綁定申請已送出，請等待管理員審核。');
+      }else{
+        document.getElementById('bindingSection').classList.remove('hidden');
+        showStatus('尚未完成員工身份綁定。');
+      }
+      return;
+    }
+
+    employee=result.employee;
+
+    document.getElementById('employeeInfo').textContent=
+      '員工編號：'+employee.employeeNumber+
+      '\n員工姓名：'+employee.name;
+
+    document.getElementById('attendanceSection').classList.remove('hidden');
+
+    showStatus('LINE 身份驗證成功！歡迎 '+employee.name,'success');
+
+    await loadSites();
+
+  }catch(error){
+    showStatus('系統連線錯誤：\n'+error.message,'error');
+  }
+}
+
+async function submitBinding(){
+  const number=document.getElementById('employeeNumber').value.trim().toUpperCase();
+
+  if(!number){
+    showStatus('請輸入員工編號','error');
+    return;
+  }
+
+  try{
+    showStatus('正在送出申請...');
+    const result=await callAPI({
+      action:'submitBinding',
+      idToken:idToken,
+      employeeNumber:number
+    });
+
+    if(!result.success) throw new Error(result.message);
+
+    document.getElementById('bindingSection').classList.add('hidden');
+    showStatus(result.message,'success');
+
+  }catch(error){
+    showStatus('申請失敗：'+error.message,'error');
+  }
+}
+
+async function loadSites(){
+  const select=document.getElementById('siteSelect');
+  select.innerHTML='<option value="">正在載入工地...</option>';
+
+  try{
+    const result=await callAPI({
+      action:'getSites',
+      idToken:idToken
+    });
+
+    if(!result.success) throw new Error(result.message);
+
+    select.innerHTML='<option value="">請選擇今日工地</option>';
+
+    result.sites.forEach(site=>{
+      const option=document.createElement('option');
+      option.value=site.siteNumber;
+      option.textContent=site.siteName;
+      select.appendChild(option);
+    });
+
+    if(result.sites.length===0){
+      showStatus('目前沒有啟用中的工地，請聯絡管理員。','error');
+    }
+
+  }catch(error){
+    select.innerHTML='<option value="">工地載入失敗</option>';
+    showStatus('工地資料讀取失敗：'+error.message,'error');
+  }
+}
+
+function getGPS(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation){
+      resolve({
+        latitude:null,
+        longitude:null,
+        locationStatus:'定位失敗'
       });
-
-      if (!response.ok) {
-        throw new Error('後端連線失敗，HTTP ' + response.status);
-      }
-
-      return await response.json();
+      return;
     }
 
-    async function initialize() {
-      try {
-        showStatus('第 1 步：正在連接 LINE LIFF...');
-
-        await liff.init({ liffId: LIFF_ID });
-
-        if (!liff.isLoggedIn()) {
-          showStatus('請先登入 LINE，再重新開啟員工打卡頁面。');
-          return;
-        }
-
-        idToken = liff.getIDToken();
-
-        if (!idToken) {
-          throw new Error('無法取得 LINE 身份驗證憑證');
-        }
-
-        showStatus('第 2 步：LINE 身份驗證成功！');
-        showStatus('第 3 步：正在查詢員工資料...');
-
-        const result = await callAPI({
-          action: 'employeeStatus',
-          idToken: idToken
+    navigator.geolocation.getCurrentPosition(
+      position=>{
+        resolve({
+          latitude:position.coords.latitude,
+          longitude:position.coords.longitude,
+          locationStatus:'定位成功'
         });
-
-        if (!result.success) {
-          throw new Error(result.message || '員工資料查詢失敗');
+      },
+      error=>{
+        if(error.code===1){
+          reject(new Error('定位權限遭拒，請允許 LINE 使用定位權限後再打卡。'));
+        }else{
+          resolve({
+            latitude:null,
+            longitude:null,
+            locationStatus:'定位失敗'
+          });
         }
-
-        hideSections();
-
-        if (result.bound) {
-          document.getElementById('employeeInfo').textContent =
-            '員工編號：' + result.employee.employeeNumber +
-            '\n員工姓名：' + result.employee.name;
-
-          document.getElementById('boundSection').classList.remove('hidden');
-
-          showStatus('LINE 身份驗證成功！員工已完成綁定。', 'success');
-
-        } else if (result.pending) {
-          document.getElementById('pendingSection').classList.remove('hidden');
-          showStatus('LINE 身份驗證成功！綁定申請等待審核。');
-
-        } else {
-          document.getElementById('bindingSection').classList.remove('hidden');
-          showStatus('LINE 身份驗證成功！尚未完成員工身份綁定。');
-        }
-
-      } catch (error) {
-        hideSections();
-        showStatus('系統連線遇到問題：\n' + error.message, 'error');
+      },
+      {
+        enableHighAccuracy:true,
+        timeout:12000,
+        maximumAge:0
       }
-    }
+    );
+  });
+}
 
-    async function submitBinding() {
-      const input = document.getElementById('employeeNumber');
-      const button = document.getElementById('submitButton');
-      const employeeNumber = input.value.trim().toUpperCase();
+async function punch(action){
+  if(busy)return;
 
-      if (!employeeNumber) {
-        showStatus('請輸入員工編號。', 'error');
-        return;
-      }
+  const siteNumber=document.getElementById('siteSelect').value;
 
-      button.disabled = true;
-      button.textContent = '申請送出中...';
+  if(!siteNumber){
+    showStatus('請先選擇今日工作工地。','error');
+    return;
+  }
 
-      try {
-        showStatus('正在送出綁定申請...');
+  busy=true;
+  setButtons(true);
 
-        const result = await callAPI({
-          action: 'submitBinding',
-          idToken: idToken,
-          employeeNumber: employeeNumber
-        });
+  try{
+    showStatus('正在取得 GPS 定位...');
 
-        if (!result.success) {
-          throw new Error(result.message || '申請失敗');
-        }
+    const gps=await getGPS();
 
-        hideSections();
-        document.getElementById('pendingSection').classList.remove('hidden');
+    document.getElementById('gpsInfo').textContent=
+      gps.locationStatus==='定位成功'
+      ? '已取得 GPS 座標'
+      : '定位失敗，將以無座標方式記錄';
 
-        showStatus(result.message, 'success');
+    showStatus('正在送出打卡資料...');
 
-      } catch (error) {
-        showStatus('申請失敗：\n' + error.message, 'error');
-        button.disabled = false;
-        button.textContent = '重新送出綁定申請';
-      }
-    }
+    const result=await callAPI({
+      action:action,
+      idToken:idToken,
+      siteNumber:siteNumber,
+      latitude:gps.latitude,
+      longitude:gps.longitude
+    });
 
-    initialize();
-  </script>
+    if(!result.success) throw new Error(result.message);
+
+    let message=result.message+
+      '\n員工：'+(result.employee||employee.name)+
+      '\n時間：'+result.time+
+      '\nGPS：'+result.locationStatus;
+
+    showStatus(message,'success');
+
+  }catch(error){
+    showStatus('打卡未完成：\n'+error.message,'error');
+  }finally{
+    busy=false;
+    setButtons(false);
+  }
+}
+
+function setButtons(disabled){
+  document.getElementById('clockInButton').disabled=disabled;
+  document.getElementById('clockOutButton').disabled=disabled;
+}
+
+function clockIn(){
+  punch('clockIn');
+}
+
+function clockOut(){
+  punch('clockOut');
+}
+
+initialize();
+</script>
 </body>
 </html>
