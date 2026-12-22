@@ -3,68 +3,181 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>祐晨工程員工打卡測試</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>祐晨工程員工打卡系統</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      text-align: center;
-      padding: 40px 20px;
+      margin: 0;
+      padding: 24px 16px;
+      background: #eef2f7;
+      font-family: Arial, "Microsoft JhengHei", sans-serif;
+      color: #1e293b;
     }
-    .box {
+    .container {
+      max-width: 480px;
+      margin: 30px auto;
       background: white;
-      padding: 28px;
-      border-radius: 16px;
-      max-width: 420px;
-      margin: auto;
+      border-radius: 18px;
+      padding: 28px 22px;
+      box-shadow: 0 5px 22px #00000012;
     }
-    h2 { color: #12345a; }
-    #status { color: #333; line-height: 1.8; }
+    .header {
+      background: #12345a;
+      color: white;
+      padding: 22px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    h2 { margin: 0 0 8px; font-size: 22px; }
+    .company { font-size: 14px; opacity: .9; }
+    .status {
+      background: #f1f5f9;
+      padding: 16px;
+      border-radius: 10px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .employee {
+      margin-top: 18px;
+      padding: 18px;
+      border: 1px solid #dbe3ed;
+      border-radius: 12px;
+      line-height: 2;
+    }
+    .hidden { display: none; }
+    .button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 18px;
+      background: #12345a;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      font-size: 16px;
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>祐晨工程有限公司</h2>
-    <p>員工 GPS 打卡系統</p>
-    <p id="status">第 1 步：正在載入 LINE LIFF...</p>
+  <div class="container">
+    <div class="header">
+      <h2>祐晨工程有限公司</h2>
+      <div class="company">員工 GPS 打卡系統</div>
+    </div>
+
+    <div id="status" class="status">正在連接 LINE...</div>
+
+    <div id="employee" class="employee hidden"></div>
+    <button id="retry" class="button hidden" onclick="startSystem()">
+      重新連線
+    </button>
   </div>
 
-  <script>
-    const LIFF_ID = '2013329204-5wmeFb3u';
+<script>
+const LIFF_ID = '2013329204-5wmeFb3u';
 
-    async function initialize() {
-      const status = document.getElementById('status');
+const API_URL =
+'https://script.google.com/macros/s/AKfycbxNBoA8i8mDVOGssBeOYZC7uPFqnrUdakGWsLX06zN00vgIJ7RaSQqzpARKvIf39WjT/exec';
 
-      try {
-        status.innerText = '第 2 步：正在初始化 LIFF...';
+function showStatus(message) {
+  document.getElementById('status').textContent = message;
+}
 
-        await liff.init({ liffId: LIFF_ID });
+function showEmployee(html) {
+  const box = document.getElementById('employee');
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+}
 
-        status.innerText = '第 3 步：LIFF 初始化成功！';
+async function startSystem() {
+  document.getElementById('retry').classList.add('hidden');
+  document.getElementById('employee').classList.add('hidden');
 
-        if (!liff.isLoggedIn()) {
-          status.innerText = 'LIFF 已初始化，正在前往 LINE 登入...';
-          liff.login();
-          return;
-        }
+  try {
+    showStatus('第 1 步：正在連接 LINE...');
+
+    await liff.init({ liffId: LIFF_ID });
+
+    if (!liff.isLoggedIn()) {
+      showStatus('請登入 LINE，登入後重新開啟打卡頁面。');
+      return;
+    }
+
+    showStatus('第 2 步：正在取得 LINE 身份憑證...');
 
     const idToken = liff.getIDToken();
 
-if (idToken) {
-  status.innerText = 'LINE 身份驗證憑證取得成功！';
-} else {
-  status.innerText = '尚未取得 LINE ID Token，請檢查登入設定。';
-}
-
-      } catch (error) {
-        status.innerText = '初始化失敗：' + error.message;
-        console.error(error);
-      }
+    if (!idToken) {
+      throw new Error('無法取得 LINE 身份憑證，請確認 LIFF 已授權 openid。');
     }
 
-    initialize();
-  </script>
+    showStatus('第 3 步：正在查詢員工資料...');
+
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'employeeStatus',
+        idToken: idToken
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('後端回應異常：' + response.status);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || '員工查詢失敗');
+    }
+
+    if (result.bound && result.employee) {
+      showStatus('LINE 身份驗證成功！');
+
+      showEmployee(
+        '<strong>員工姓名：</strong>' +
+        escapeHtml(result.employee.name) +
+        '<br><strong>員工編號：</strong>' +
+        escapeHtml(result.employee.employeeNumber) +
+        '<br><br>員工身份確認成功。'
+      );
+    } else {
+      showStatus('LINE 身份驗證成功！');
+      showEmployee(
+        '<strong>尚未完成員工身份綁定</strong><br>' +
+        '請聯絡公司管理員，由管理員核對身份並完成綁定。'
+      );
+    }
+
+  } catch (error) {
+    showStatus(
+      '系統連線遇到問題：\n' +
+      error.message +
+      '\n\n如果出現 Failed to fetch，可能是跨網域連線問題。'
+    );
+    document.getElementById('retry').classList.remove('hidden');
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, function(c) {
+    return {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c];
+  });
+}
+
+window.addEventListener('load', startSystem);
+</script>
 </body>
 </html>
